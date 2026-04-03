@@ -1,0 +1,39 @@
+module Canton.InteractionPrimitives.Examples.IntentConsentDemo where
+
+import Daml.Script
+
+import Canton.InteractionPrimitives.Primitives.Consent
+import Canton.InteractionPrimitives.Primitives.Intent
+
+demo : Script ()
+demo = script do
+  requester <- allocateParty "Requester"
+  approver <- allocateParty "Approver"
+  debug ("Allocated requester: " <> show requester)
+  debug ("Allocated approver: " <> show approver)
+
+  intentCid <- submit requester do
+    createCmd Intent with
+      interactionId = "intent-001"
+      requester = requester
+      approver = approver
+      request = "Grant access to shared analytics dataset"
+  debug ("Created intent contract: " <> show intentCid)
+
+  consentCid <- submit approver do
+    exerciseCmd intentCid Approve
+  debug ("Approved intent, consent contract: " <> show consentCid)
+
+  mConsent <- queryContractId requester consentCid
+
+  assertMsg
+    "requester should observe the created consent"
+    (mConsent /= None)
+
+  let consent = case mConsent of
+        Some c -> c
+        None -> error "consent should exist"
+  debug ("Fetched consent interactionId: " <> consent.interactionId)
+  assertMsg
+    "interaction id should be preserved through consent"
+    (consent.interactionId == "intent-001")

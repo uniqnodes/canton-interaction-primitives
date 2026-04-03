@@ -1,0 +1,11 @@
+module Canton.InteractionPrimitives.Primitives.Consent where
+
+template Consent
+  with
+    interactionId : Text
+    requester : Party
+    approver : Party
+    request : Text
+  where
+    signatory approver
+    observer requester

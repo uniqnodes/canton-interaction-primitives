@@ -1,0 +1,22 @@
+module Canton.InteractionPrimitives.Primitives.Intent where
+
+import Canton.InteractionPrimitives.Primitives.Consent
+
+template Intent
+  with
+    interactionId : Text
+    requester : Party
+    approver : Party
+    request : Text
+  where
+    signatory requester
+    observer approver
+
+    choice Approve : ContractId Consent
+      controller approver
+      do
+        create Consent with
+          interactionId = interactionId
+          requester = requester
+          approver = approver
+          request = request

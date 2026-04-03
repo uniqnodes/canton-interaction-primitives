@@ -1,0 +1,8 @@
+.daml/
+.DS_Store
+.idea/
+.vscode/
+*.log
+*.tmp
+*.swp
+info/
