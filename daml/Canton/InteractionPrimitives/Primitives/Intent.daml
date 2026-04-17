@@ -1,6 +1,7 @@
 module Canton.InteractionPrimitives.Primitives.Intent where
 
 import Canton.InteractionPrimitives.Primitives.Consent
+import Canton.InteractionPrimitives.Primitives.Resolution
 
 template Intent
   with
@@ -20,3 +21,27 @@ template Intent
           requester = requester
           approver = approver
           request = request
+
+    choice Reject : ContractId Rejection
+      with
+        reason : Text
+      controller approver
+      do
+        create Rejection with
+          interactionId = interactionId
+          requester = requester
+          approver = approver
+          request = request
+          reason = reason
+
+    choice Cancel : ContractId Cancellation
+      with
+        reason : Text
+      controller requester
+      do
+        create Cancellation with
+          interactionId = interactionId
+          requester = requester
+          approver = approver
+          request = request
+          reason = reason

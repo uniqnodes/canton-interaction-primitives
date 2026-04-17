@@ -1,0 +1,23 @@
+module Canton.InteractionPrimitives.Primitives.Resolution where
+
+template Rejection
+  with
+    interactionId : Text
+    requester : Party
+    approver : Party
+    request : Text
+    reason : Text
+  where
+    signatory approver
+    observer requester
+
+template Cancellation
+  with
+    interactionId : Text
+    requester : Party
+    approver : Party
+    request : Text
+    reason : Text
+  where
+    signatory requester
+    observer approver

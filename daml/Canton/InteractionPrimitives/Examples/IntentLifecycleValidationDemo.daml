@@ -1,0 +1,65 @@
+module Canton.InteractionPrimitives.Examples.IntentLifecycleValidationDemo where
+
+import Daml.Script
+
+import Canton.InteractionPrimitives.Primitives.Consent
+import Canton.InteractionPrimitives.Primitives.Intent
+import Canton.InteractionPrimitives.Primitives.Resolution
+
+mkIntent : Party -> Party -> Text -> Script (ContractId Intent)
+mkIntent requester approver interactionId =
+  submit requester do
+    createCmd Intent with
+      interactionId = interactionId
+      requester = requester
+      approver = approver
+      request = "Grant access to shared analytics dataset"
+
+demo : Script ()
+demo = script do
+  requester <- allocateParty "Requester"
+  approver <- allocateParty "Approver"
+
+  -- Allowed path: approver accepts intent.
+  approveIntentCid <- mkIntent requester approver "intent-approve-001"
+  consentCid <- submit approver do
+    exerciseCmd approveIntentCid Approve
+  mConsent <- queryContractId requester consentCid
+  assertMsg "requester should observe consent" (mConsent /= None)
+
+  -- Allowed path: approver rejects intent with a reason.
+  rejectIntentCid <- mkIntent requester approver "intent-reject-001"
+  rejectionCid <- submit approver do
+    exerciseCmd rejectIntentCid (Reject with reason = "insufficient trust score")
+  mRejection <- queryContractId requester rejectionCid
+  assertMsg "requester should observe rejection" (mRejection /= None)
+  let rejection = case mRejection of
+        Some r -> r
+        None -> error "rejection should exist"
+  assertMsg "rejection reason should be preserved" (rejection.reason == "insufficient trust score")
+
+  -- Allowed path: requester cancels intent with a reason.
+  cancelIntentCid <- mkIntent requester approver "intent-cancel-001"
+  cancellationCid <- submit requester do
+    exerciseCmd cancelIntentCid (Cancel with reason = "request withdrawn by requester")
+  mCancellation <- queryContractId approver cancellationCid
+  assertMsg "approver should observe cancellation" (mCancellation /= None)
+  let cancellation = case mCancellation of
+        Some c -> c
+        None -> error "cancellation should exist"
+  assertMsg "cancellation reason should be preserved" (cancellation.reason == "request withdrawn by requester")
+
+  -- Forbidden path: requester cannot approve.
+  forbiddenApproveCid <- mkIntent requester approver "intent-forbidden-approve-001"
+  submitMustFail requester do
+    exerciseCmd forbiddenApproveCid Approve
+
+  -- Forbidden path: requester cannot reject.
+  forbiddenRejectCid <- mkIntent requester approver "intent-forbidden-reject-001"
+  submitMustFail requester do
+    exerciseCmd forbiddenRejectCid (Reject with reason = "unauthorized reject")
+
+  -- Forbidden path: approver cannot cancel.
+  forbiddenCancelCid <- mkIntent requester approver "intent-forbidden-cancel-001"
+  submitMustFail approver do
+    exerciseCmd forbiddenCancelCid (Cancel with reason = "unauthorized cancel")
